@@ -1,0 +1,39 @@
+{
+  "name": "playwright-rc-select",
+  "version": "0.1.0",
+  "description": "Reliably fill rc-select / Ant Design dropdowns with Playwright — virtual lists, dual DOM, Turkish text, no flaky sleeps.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/unit.mjs",
+    "test:e2e": "node test/e2e.mjs",
+    "demo": "node demo/server.mjs"
+  },
+  "keywords": [
+    "playwright",
+    "rc-select",
+    "ant-design",
+    "antd",
+    "select",
+    "dropdown",
+    "automation",
+    "rpa",
+    "scraping"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "playwright": ">=1.40.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

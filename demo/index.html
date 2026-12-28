@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>rc-select fixture — playwright-rc-select</title>
+<style>
+  body { font: 14px/1.6 -apple-system, "Segoe UI", system-ui, sans-serif; margin: 0; padding: 32px; background: #f7f8fa; color: #1f2329; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 24px; color: #646a73; }
+  .card { background: #fff; border: 1px solid #e5e6eb; border-radius: 8px; padding: 20px; max-width: 520px; margin-bottom: 16px; }
+  .field { margin-bottom: 20px; }
+  .field:last-child { margin-bottom: 0; }
+  .field > label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; }
+  .field .hint { font-weight: 400; color: #8f959e; font-size: 12px; }
+  /* ---- rc-select structural clone ---- */
+  .ant-select, .rocket-select { position: relative; display: inline-block; width: 100%; box-sizing: border-box; }
+  .ant-select-selector, .rocket-select-selector {
+    position: relative; display: flex; align-items: center; min-height: 32px; padding: 2px 11px;
+    border: 1px solid #d0d3d6; border-radius: 6px; background: #fff; cursor: pointer; box-sizing: border-box;
+  }
+  .ant-select.ant-select-open .ant-select-selector, .rocket-select.rocket-select-open .rocket-select-selector { border-color: #1664ff; }
+  .ant-select-selection-search, .rocket-select-selection-search { flex: 1 1 auto; min-width: 40px; }
+  .ant-select-selection-search-input, .rocket-select-selection-search-input {
+    width: 100%; border: 0; outline: 0; font: inherit; background: transparent; padding: 0; height: 24px;
+  }
+  .ant-select-selection-item, .rocket-select-selection-item {
+    display: inline-flex; align-items: center; max-width: 100%; padding: 0 8px; margin: 2px 4px 2px 0;
+    background: #f2f3f5; border-radius: 4px; font-size: 13px; line-height: 20px;
+  }
+  .ant-select-selection-placeholder, .rocket-select-selection-placeholder { position: absolute; left: 11px; color: #b8bcc4; pointer-events: none; }
+  .ant-select-selection-overflow { display: flex; flex-wrap: wrap; flex: 1 1 auto; }
+  /* dropdown is portalled to <body> in the real component — same here */
+  .ant-select-dropdown, .rocket-select-dropdown {
+    position: absolute; z-index: 1050; background: #fff; border-radius: 6px; padding: 4px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.12); box-sizing: border-box; min-width: 200px;
+  }
+  .ant-select-dropdown-hidden, .rocket-select-dropdown-hidden { display: none; }
+  .rc-virtual-list { overflow: hidden; }
+  .rc-virtual-list-holder { max-height: 192px; overflow-y: auto; overflow-anchor: none; }
+  .rc-virtual-list-holder-inner { position: relative; }
+  .ant-select-item-option, .rocket-select-item-option {
+    padding: 6px 12px; border-radius: 4px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ant-select-item-option-active, .rocket-select-item-option-active { background: #f2f3f5; }
+  .ant-select-item-option-selected, .rocket-select-item-option-selected { font-weight: 600; color: #1664ff; }
+  .ant-select-item-option-disabled, .rocket-select-item-option-disabled { color: #c9cdd4; cursor: not-allowed; }
+  code { background: #f2f3f5; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>rc-select fixture</h1>
+<p class="lead">一个刻意复刻真实坑位的演示页：0×0 空 listbox、portal 面板、虚拟滚动、土耳其语文本、「全选」干扰项。</p>
+
+<div class="card">
+  <div class="field">
+    <label>单选 <span class="hint">— aria-controls 指向 0×0 空 listbox</span></label>
+    <div class="ant-select" id="sel-single" data-testid="single">
+      <div class="ant-select-selector">
+        <span class="ant-select-selection-search">
+          <input id="single-input" class="ant-select-selection-search-input" role="combobox"
+                 aria-expanded="false" aria-controls="vc-empty" autocomplete="off" readonly />
+        </span>
+        <span class="ant-select-selection-placeholder">请选择</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>多选 <span class="hint">— 选中后面板不自动关闭，Tab 才关</span></label>
+    <div class="ant-select ant-select-multiple" id="sel-multi" data-testid="multi">
+      <div class="ant-select-selector">
+        <div class="ant-select-selection-overflow"></div>
+        <span class="ant-select-selection-search">
+          <input id="multi-input" class="ant-select-selection-search-input" role="combobox"
+                 aria-expanded="false" aria-controls="vc-empty-2" autocomplete="off" readonly />
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>被禁用项 <span class="hint">— disabled 必须跳过，否则永远选不上</span></label>
+    <div class="rocket-select" id="sel-rocket" data-testid="rocket">
+      <div class="rocket-select-selector">
+        <span class="rocket-select-selection-search">
+          <input id="rocket-input" class="rocket-select-selection-search-input" role="combobox"
+                 aria-expanded="false" aria-controls="vc-empty-3" autocomplete="off" readonly />
+        </span>
+        <span class="rocket-select-selection-placeholder">请选择</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 陷阱 1：aria-controls 指向的空占位，宽高 0、选项 0 -->
+<div id="vc-empty" role="listbox" style="position:absolute;width:0;height:0;overflow:hidden"></div>
+<div id="vc-empty-2" role="listbox" style="position:absolute;width:0;height:0;overflow:hidden"></div>
+<div id="vc-empty-3" role="listbox" style="position:absolute;width:0;height:0;overflow:hidden"></div>
+
+<!-- 陷阱 2：真实面板 portal 到 body 末尾 -->
+<div class="ant-select-dropdown ant-select-dropdown-hidden" id="dd-single" data-for="sel-single"></div>
+<div class="ant-select-dropdown ant-select-dropdown-hidden" id="dd-multi" data-for="sel-multi"></div>
+<div class="rocket-select-dropdown rocket-select-dropdown-hidden" id="dd-rocket" data-for="sel-rocket"></div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Option data. Deliberately messy, the way real catalogues are:
+//  - "全选" first, so firstEnabled without an exclude picks the worst possible row
+//  - Turkish text with İ / ı / Ş / Ğ (break na&iuml;ve toLowerCase)
+//  - bilingual labels
+//  - "十二月生日石" contains "二月生日石" as a substring -> naive includes() misfires
+//  - 150 rows, so anything past ~row 6 is only reachable by scrolling
+// ---------------------------------------------------------------------------
+const ROWS = [
+  { label: '全选', value: 'ALL' },
+  { label: 'PE', value: 'pe' },
+  { label: 'PP', value: 'pp' },
+  { label: 'PET', value: 'pet' },
+  { label: '塑料', value: 'plastic' },
+  { label: '纸质', value: 'paper' },
+  { label: 'İthalatçı Beyanı', value: 'importer' },
+  { label: 'Şeffaf Ambalaj', value: 'transparent' },
+  { label: 'Üretici Bilgisi', value: 'manufacturer' },
+  { label: 'Çelik', value: 'steel' },
+  { label: '合成锆石（合成立方氧化锆）Synthetic Zircon', value: 'zircon' },
+  { label: '无 No Plating', value: 'none-plating' },
+  { label: '二月生日石', value: 'feb' },
+  { label: '十二月生日石', value: 'dec' }
+];
+for (let i = ROWS.length; i < 150; i++) {
+  ROWS.push({ label: `选项 ${String(i + 1).padStart(3, '0')}`, value: `v${i + 1}` });
+}
+// A disabled row that would otherwise win: same label as a selectable one would be a trap,
+// so keep it distinct and prove the scanner skips it.
+ROWS.splice(0, 0, { label: 'PE（已停用）', value: 'pe-disabled', disabled: true });
+
+const ROW_H = 32;
+const WINDOW_ROWS = 6;
+
+// ---------------------------------------------------------------------------
+// Minimal rc-select behaviour: open/close, virtual list, single & multi select,
+// keyboard navigation with -item-option-active.
+// ---------------------------------------------------------------------------
+function createSelect({ rootId, dropdownId, rows, multiple }) {
+  const root = document.getElementById(rootId);
+  const dd = document.getElementById(dropdownId);
+  const cls = root.classList.contains('rocket-select') ? 'rocket-select' : 'ant-select';
+  const input = root.querySelector(`.${cls}-selection-search-input`);
+  const selector = root.querySelector(`.${cls}-selector`);
+  const state = { open: false, selected: [], active: -1, scrollTop: 0 };
+
+  dd.innerHTML = `
+    <div class="rc-virtual-list">
+      <div class="rc-virtual-list-holder">
+        <div class="rc-virtual-list-holder-inner"></div>
+      </div>
+    </div>`;
+  const holder = dd.querySelector('.rc-virtual-list-holder');
+  const inner = dd.querySelector('.rc-virtual-list-holder-inner');
+
+  function render() {
+    const start = Math.max(0, Math.floor(state.scrollTop / ROW_H) - 1);
+    const end = Math.min(rows.length, start + WINDOW_ROWS + 3);
+    inner.style.height = rows.length * ROW_H + 'px';
+    inner.style.position = 'relative';
+    let html = '';
+    for (let i = start; i < end; i++) {
+      const r = rows[i];
+      const selected = state.selected.includes(r.value);
+      html += `<div class="
+        ${cls}-item-option
+        ${i === state.active ? `${cls}-item-option-active` : ''}
+        ${selected ? `${cls}-item-option-selected` : ''}
+        ${r.disabled ? `${cls}-item-option-disabled` : ''}"
+        role="option"
+        aria-selected="${selected}"
+        aria-disabled="${r.disabled ? 'true' : 'false'}"
+        data-index="${i}"
+        style="position:absolute;top:${i * ROW_H}px;left:0;right:0;height:${ROW_H}px;box-sizing:border-box;">
+        <div class="${cls}-item-option-content">${escapeHtml(r.label)}</div>
+      </div>`;
+    }
+    inner.innerHTML = html;
+  }
+
+  function open() {
+    if (state.open) return;
+    state.open = true;
+    root.classList.add(`${cls}-open`);
+    input.setAttribute('aria-expanded', 'true');
+    dd.classList.remove(`${cls}-dropdown-hidden`);
+    const rect = selector.getBoundingClientRect();
+    dd.style.width = rect.width + 'px';
+    dd.style.left = window.scrollX + rect.left + 'px';
+    dd.style.top = window.scrollY + rect.bottom + 4 + 'px';
+    if (state.active < 0) state.active = 0;
+    state.scrollTop = 0;
+    holder.scrollTop = 0;
+    render();
+  }
+
+  function close() {
+    state.open = false;
+    root.classList.remove(`${cls}-open`);
+    input.setAttribute('aria-expanded', 'false');
+    dd.classList.add(`${cls}-dropdown-hidden`);
+  }
+
+  function toggle() { (state.open ? close : open)(); }
+
+  function commit(index) {
+    const row = rows[index];
+    if (!row || row.disabled) return false;
+    if (multiple) {
+      if (state.selected.includes(row.value)) state.selected = state.selected.filter((v) => v !== row.value);
+      else state.selected = [...state.selected, row.value];
+      renderSelection();
+      render();
+      return true;                      // stays open on purpose
+    }
+    state.selected = [row.value];
+    renderSelection();
+    render();
+    close();
+    return true;
+  }
+
+  function renderSelection() {
+    const placeholder = root.querySelector(`.${cls}-selection-placeholder`);
+    if (multiple) {
+      const box = root.querySelector(`.${cls}-selection-overflow`);
+      box.innerHTML = state.selected
+        .map((v) => {
+          const r = rows.find((x) => x.value === v);
+          return `<div class="${cls}-selection-overflow-item"><span class="${cls}-selection-item" title="${escapeHtml(r ? r.label : v)}">${escapeHtml(r ? r.label : v)}</span></div>`;
+        })
+        .join('');
+      if (placeholder) placeholder.style.display = state.selected.length ? 'none' : '';
+    } else {
+      const label = state.selected.length ? rows.find((x) => x.value === state.selected[0]).label : '';
+      let item = selector.querySelector(`.${cls}-selection-item`);
+      if (label) {
+        if (!item) {
+          item = document.createElement('span');
+          item.className = `${cls}-selection-item`;
+          selector.insertBefore(item, selector.querySelector(`.${cls}-selection-search`));
+        }
+        item.textContent = label;
+        item.setAttribute('title', label);
+        if (placeholder) placeholder.style.display = 'none';
+      }
+    }
+  }
+
+  function moveActive(delta) {
+    let next = state.active;
+    for (let i = 0; i < rows.length; i++) {
+      next += delta;
+      if (next < 0) next = 0;
+      if (next > rows.length - 1) next = rows.length - 1;
+      if (!rows[next].disabled) break;
+    }
+    state.active = next;
+    // keep the active row inside the virtual window
+    const top = next * ROW_H;
+    const bottom = top + ROW_H;
+    if (top < holder.scrollTop) holder.scrollTop = top;
+    if (bottom > holder.scrollTop + holder.clientHeight) holder.scrollTop = bottom - holder.clientHeight;
+    if (!state.open) open();
+    render();
+  }
+
+  selector.addEventListener('mousedown', () => toggle());
+  holder.addEventListener('scroll', () => {
+    state.scrollTop = holder.scrollTop;
+    render();
+  });
+  dd.addEventListener('mousedown', (e) => {
+    const opt = e.target.closest(`.${cls}-item-option`);
+    if (!opt) return;
+    e.preventDefault();
+    const index = Number(opt.dataset.index);
+    if (state.active !== index) state.active = index;
+    commit(index);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); moveActive(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); commit(state.active); }
+    else if (e.key === 'Tab') { close(); }
+    else if (e.key === 'Escape') { /* deliberately ignored: see README */ }
+  });
+
+  render();
+  renderSelection();
+  return { root, dd, state, close, open };
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const single = createSelect({ rootId: 'sel-single', dropdownId: 'dd-single', rows: ROWS, multiple: false });
+const multi = createSelect({ rootId: 'sel-multi', dropdownId: 'dd-multi', rows: ROWS, multiple: true });
+const rocket = createSelect({ rootId: 'sel-rocket', dropdownId: 'dd-rocket', rows: ROWS, multiple: false });
+
+// exposed for assertions in tests
+window.__fixture = { ROWS, single, multi, rocket };
+</script>
+</body>
+</html>

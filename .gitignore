@@ -1,0 +1,8 @@
+node_modules/
+out/
+*.log
+.DS_Store
+Thumbs.db
+tmp-probe*.mjs
+test-results/
+playwright-report/
