@@ -113,6 +113,8 @@ being silently ignored.
 
 ## Demo
 
+**Live, no install:** https://qflty24617-maker.github.io/playwright-rc-select/
+
 ```bash
 npm run demo     # http://localhost:4321/demo/index.html
 ```
