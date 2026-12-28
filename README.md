@@ -2,6 +2,8 @@
 
 **Reliable automation for Ant Design / rc-select dropdowns — the ones that break every naive Playwright script.**
 
+[![CI](https://github.com/qflty24617-maker/playwright-rc-select/actions/workflows/ci.yml/badge.svg)](https://github.com/qflty24617-maker/playwright-rc-select/actions/workflows/ci.yml) 
+
 [中文说明](#中文说明) · MIT · zero runtime dependencies (Playwright is a peer)
 
 ---
